@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import support
 from mcp_fixer import cli
@@ -69,6 +70,14 @@ class FileModeTests(CliCase):
         # mean 73.67, minus 4 for mixed naming styles (N002) = 69.67 -> 70
         _, out, _ = run("score", "--tools-json", MESSY, "--format", "json")
         self.assertEqual(json.loads(out)["score"], 70)
+
+    def test_empty_tools_path_never_falls_back_to_a_server(self):
+        with patch.object(cli, "list_tools_stdio") as start:
+            for command in ((), ("--", "example-server")):
+                with self.subTest(command=command):
+                    self.assert_usage_error("score", "--tools-json", "", *command,
+                                            fragment="--tools-json path cannot be empty")
+            start.assert_not_called()
 
     def test_a_bare_array_and_an_object_with_tools_both_work(self):
         tools = json.loads(Path(CLEAN).read_text(encoding="utf-8"))["tools"]
